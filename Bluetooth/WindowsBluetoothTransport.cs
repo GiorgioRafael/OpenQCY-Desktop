@@ -22,7 +22,7 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
         cancellationToken.ThrowIfCancellationRequested();
 
         return pairedDevices
-            .Where(device => LooksLikeN70(device.Name))
+            .Where(device => LooksLikeSupported(device.Name))
             .Select(device => new
             {
                 device.Name,
@@ -77,7 +77,7 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
 
         var pairedSelector = BluetoothLEDevice.GetDeviceSelectorFromPairingState(true);
         var pairedDevices = await DeviceInformation.FindAllAsync(pairedSelector);
-        foreach (var pairedDevice in pairedDevices.Where(device => LooksLikeN70(device.Name)))
+        foreach (var pairedDevice in pairedDevices.Where(device => LooksLikeSupported(device.Name)))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
@@ -136,8 +136,8 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
                 var name = eventArgs.Advertisement.LocalName;
                 if (string.IsNullOrWhiteSpace(name))
                 {
-                    name = QcyUuids.IsN70(advertisement.VendorId)
-                        ? "QCY MeloBuds N70"
+                    name = QcyUuids.IsSupported(advertisement.VendorId)
+                        ? QcyUuids.DisplayName(advertisement.VendorId)
                         : $"QCY device ({advertisement.VendorId})";
                 }
 
@@ -180,7 +180,7 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
         }
 
         return devices.Values
-            .OrderByDescending(device => QcyUuids.IsN70(device.VendorId))
+            .OrderByDescending(device => QcyUuids.IsSupported(device.VendorId))
             .ThenByDescending(device => device.SignalStrength)
             .ToArray();
     }
@@ -262,9 +262,10 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
         return value;
     }
 
-    private static bool LooksLikeN70(string? name) =>
+    private static bool LooksLikeSupported(string? name) =>
         !string.IsNullOrWhiteSpace(name) &&
-        name.Contains("N70", StringComparison.OrdinalIgnoreCase) &&
+        (name.Contains("N70", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("N60", StringComparison.OrdinalIgnoreCase)) &&
         (name.Contains("QCY", StringComparison.OrdinalIgnoreCase) ||
             name.Contains("MeloBuds", StringComparison.OrdinalIgnoreCase));
 
@@ -281,7 +282,7 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
         }
 
         var name = string.IsNullOrWhiteSpace(bluetoothDevice.Name)
-            ? fallbackName ?? "QCY MeloBuds N70"
+            ? fallbackName ?? "QCY earbuds"
             : bluetoothDevice.Name;
         return new BluetoothDeviceInfo(
             deviceId,

@@ -108,6 +108,10 @@ The C# implementation is independent. Public interoperability information was co
 
 No official QCY source, firmware binary, account credential, or proprietary asset is included.
 
+## Other supported models
+
+The QCY MeloBuds N60 advertises vendor IDs `23874` and `23879`. The public Quicky catalog lists the same standard `A001` service, `0x17` ANC scene layout, ten-band EQ frequencies (31 Hz–16 kHz), and settings opcodes (`0x09`, `0x10`, `0x23`, `0x24`, `0x2A`) as the N70. It is enabled through the same capability-gated implementation; only the EQ preset names differ, so the UI keeps its generic preset labels.
+
 ## Capture workflow for other firmware or models
 
 If a variant does not match the validated capability set:

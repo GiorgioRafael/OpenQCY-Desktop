@@ -108,7 +108,7 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         else
         {
             throw new NotSupportedException(
-                "The N70 did not confirm a compatible wear-detection command on this connection.");
+                "The earbuds did not confirm a compatible wear-detection command on this connection.");
         }
 
         await WriteAndConfirmAsync(opcode, packet, cancellationToken);
@@ -134,7 +134,7 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         if (confirmed != expected)
         {
             throw new InvalidOperationException(
-                $"The N70 reported {FormatNoiseState(confirmed)}, but the app requested {FormatNoiseState(expected)}.");
+                $"The earbuds reported {FormatNoiseState(confirmed)}, but the app requested {FormatNoiseState(expected)}.");
         }
     }
 
@@ -304,7 +304,7 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         if (response is null)
         {
             throw new InvalidOperationException(
-                $"The N70 did not confirm command 0x{opcode:X2}; the change was not considered applied.");
+                $"The earbuds did not confirm command 0x{opcode:X2}; the change was not considered applied.");
         }
     }
 
@@ -384,7 +384,7 @@ public sealed class QcyDeviceClient : IAsyncDisposable
         {
             foreach (var pending in _pendingResponses.Values)
             {
-                pending.TrySetException(new InvalidOperationException("The N70 disconnected during the command."));
+                pending.TrySetException(new InvalidOperationException("The earbuds disconnected during the command."));
             }
         }
     }

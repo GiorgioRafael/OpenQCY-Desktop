@@ -17,7 +17,7 @@ if (windowsBatteryOnly)
     var windowsBattery = await transport.FindWindowsBatteryAsync();
     if (windowsBattery is null)
     {
-        Console.Error.WriteLine("Windows did not provide a battery reading for the N70.");
+        Console.Error.WriteLine("Windows did not provide a battery reading for the earbuds.");
         return 3;
     }
 
@@ -41,7 +41,7 @@ foreach (var device in devices)
         $"L {device.LeftBattery}% / R {device.RightBattery}% / case {device.CaseBattery}%");
 }
 
-var target = devices.FirstOrDefault(device => QcyUuids.IsN70(device.VendorId)) ?? devices[0];
+var target = devices.FirstOrDefault(device => QcyUuids.IsSupported(device.VendorId)) ?? devices[0];
 Console.WriteLine($"Connecting to the {target.Name} control channel…");
 
 await using var connection = await transport.ConnectAsync(target);
@@ -68,7 +68,7 @@ foreach (var characteristic in connection.Characteristics.OrderBy(item => item.U
 
 if (willDisableWearDetection)
 {
-    Console.WriteLine("Disabling wear detection and waiting for N70 confirmation…");
+    Console.WriteLine("Disabling wear detection and waiting for device confirmation…");
     await client.SetWearDetectionAsync(false);
     Console.WriteLine($"Wear detection after confirmation: {BooleanText(client.State.WearDetectionEnabled)}");
 }
