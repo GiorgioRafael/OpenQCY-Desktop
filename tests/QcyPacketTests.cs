@@ -1,4 +1,5 @@
 using OpenQCY_Desktop.Protocol;
+using OpenQCY_Desktop.Services;
 
 namespace OpenQCY.Desktop.Tests;
 
@@ -158,5 +159,30 @@ public sealed class QcyPacketTests
                 (byte)modeValue, (byte)subScene, (byte)noiseValue,
             },
             QcyCommands.SetNoiseMode(mode));
+    }
+}
+
+[TestClass]
+public sealed class ProfileMigrationTests
+{
+    [TestMethod]
+    public void OlderProfileLosesAutoApplyThatCouldRebootTheDevice()
+    {
+        var profile = new DeviceProfile { ProfileVersion = 4, AutoApplyEnabled = true };
+
+        var migrated = ProfileStore.Migrate(profile);
+
+        Assert.AreEqual(5, migrated.ProfileVersion);
+        Assert.IsFalse(migrated.AutoApplyEnabled);
+    }
+
+    [TestMethod]
+    public void CurrentProfileKeepsTheUsersAutoApplyChoice()
+    {
+        var profile = new DeviceProfile { ProfileVersion = 5, AutoApplyEnabled = true };
+
+        var migrated = ProfileStore.Migrate(profile);
+
+        Assert.IsTrue(migrated.AutoApplyEnabled);
     }
 }

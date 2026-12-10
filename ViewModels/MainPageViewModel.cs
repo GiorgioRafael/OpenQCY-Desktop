@@ -108,7 +108,7 @@ public partial class MainPageViewModel : ObservableObject
     public partial bool SleepModeEnabled { get; set; }
 
     [ObservableProperty]
-    public partial bool AutoApplyEnabled { get; set; } = true;
+    public partial bool AutoApplyEnabled { get; set; }
 
     [ObservableProperty]
     public partial bool RunAtStartupEnabled { get; set; }
@@ -316,7 +316,7 @@ public partial class MainPageViewModel : ObservableObject
                 SaveStatus = "Reapplying the saved profile to the earbuds…";
                 try
                 {
-                    await ApplyProfileToDeviceAsync(desiredProfile);
+                    await ApplyProfileToDeviceAsync(desiredProfile, includeLinkRestarting: false);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
@@ -579,7 +579,7 @@ public partial class MainPageViewModel : ObservableObject
         client => client.SetAutoPowerOffAsync(ToAutoPowerOffMinutes(value)),
         "Automatic power off confirmed by the earbuds");
 
-    private async Task ApplyProfileToDeviceAsync(DeviceProfile profile)
+    private async Task ApplyProfileToDeviceAsync(DeviceProfile profile, bool includeLinkRestarting = true)
     {
         var client = _deviceClient ?? throw new InvalidOperationException("The earbuds are not connected.");
         var state = client.State;
@@ -644,15 +644,18 @@ public partial class MainPageViewModel : ObservableObject
         }
 
         // These two settings can restart the Bluetooth link, so they are deliberately last.
-        if (state.LdacEnabled.HasValue && state.LdacEnabled != profile.LdacEnabled)
+        if (includeLinkRestarting)
         {
-            await client.SetLdacAsync(profile.LdacEnabled);
-        }
+            if (state.LdacEnabled.HasValue && state.LdacEnabled != profile.LdacEnabled)
+            {
+                await client.SetLdacAsync(profile.LdacEnabled);
+            }
 
-        if (client.State.IsConnected && state.MultipointEnabled.HasValue &&
-            state.MultipointEnabled != profile.MultipointEnabled)
-        {
-            await client.SetMultipointAsync(profile.MultipointEnabled);
+            if (client.State.IsConnected && state.MultipointEnabled.HasValue &&
+                state.MultipointEnabled != profile.MultipointEnabled)
+            {
+                await client.SetMultipointAsync(profile.MultipointEnabled);
+            }
         }
     }
 

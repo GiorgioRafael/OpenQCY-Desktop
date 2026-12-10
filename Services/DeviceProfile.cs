@@ -2,7 +2,7 @@ namespace OpenQCY_Desktop.Services;
 
 public sealed class DeviceProfile
 {
-    public int ProfileVersion { get; set; } = 4;
+    public int ProfileVersion { get; set; } = 5;
     public ulong? KnownBluetoothAddress { get; set; }
     public ulong? KnownControlAddress { get; set; }
     public ulong? KnownOtherAddress { get; set; }
@@ -15,7 +15,7 @@ public sealed class DeviceProfile
     public bool GameModeEnabled { get; set; }
     public bool WindReductionEnabled { get; set; } = true;
     public bool SleepModeEnabled { get; set; }
-    public bool AutoApplyEnabled { get; set; } = true;
+    public bool AutoApplyEnabled { get; set; } = false;
     public double PromptVolume { get; set; } = 64;
     public double[] EqBands { get; set; } = new double[10];
     public string LeftDoubleTap { get; set; } = "Play / pause";
