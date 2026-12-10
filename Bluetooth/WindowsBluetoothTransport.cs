@@ -120,6 +120,8 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
 
         void OnReceived(BluetoothLEAdvertisementWatcher _, BluetoothLEAdvertisementReceivedEventArgs eventArgs)
         {
+            var localName = eventArgs.Advertisement.LocalName;
+            var sawQcyData = false;
             foreach (var manufacturerData in eventArgs.Advertisement.ManufacturerData)
             {
                 if (manufacturerData.CompanyId != QcyUuids.CompanyId)
@@ -133,7 +135,8 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
                     continue;
                 }
 
-                var name = eventArgs.Advertisement.LocalName;
+                sawQcyData = true;
+                var name = localName;
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     name = QcyUuids.IsSupported(advertisement.VendorId)
@@ -164,6 +167,31 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
                         ControlAddress = info.ControlAddress ?? previous.ControlAddress,
                         OtherAddress = info.OtherAddress ?? previous.OtherAddress,
                     });
+            }
+
+            // Out of the case the earbuds may advertise only their name, without the 0x521C
+            // payload that carries battery and the control address. Keep them as candidates so
+            // a direct BLE connection can still be attempted.
+            if (!sawQcyData && LooksLikeSupported(localName))
+            {
+                var info = new BluetoothDeviceInfo(
+                    QcyAdvertisement.FormatAddress(eventArgs.BluetoothAddress),
+                    localName,
+                    eventArgs.BluetoothAddress,
+                    null,
+                    null,
+                    0,
+                    eventArgs.RawSignalStrengthInDBm,
+                    0,
+                    0,
+                    0,
+                    false,
+                    false,
+                    false,
+                    eventArgs.Timestamp);
+
+                devices.AddOrUpdate(eventArgs.BluetoothAddress, info, (_, previous) =>
+                    info with { Name = string.IsNullOrWhiteSpace(info.Name) ? previous.Name : info.Name });
             }
         }
 
@@ -262,12 +290,7 @@ public sealed class WindowsBluetoothTransport : IBluetoothTransport
         return value;
     }
 
-    private static bool LooksLikeSupported(string? name) =>
-        !string.IsNullOrWhiteSpace(name) &&
-        (name.Contains("N70", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("N60", StringComparison.OrdinalIgnoreCase)) &&
-        (name.Contains("QCY", StringComparison.OrdinalIgnoreCase) ||
-            name.Contains("MeloBuds", StringComparison.OrdinalIgnoreCase));
+    private static bool LooksLikeSupported(string? name) => QcyUuids.LooksLikeQcyName(name);
 
     private static async Task<BluetoothDeviceInfo?> CreateKnownDeviceAsync(
         string deviceId,

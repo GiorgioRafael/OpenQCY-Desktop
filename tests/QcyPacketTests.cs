@@ -108,6 +108,17 @@ public sealed class QcyPacketTests
     }
 
     [TestMethod]
+    [DataRow("QCY MeloBuds N60", true)]
+    [DataRow("MeloBuds N70", true)]
+    [DataRow("QCY Speaker", false)]
+    [DataRow("Galaxy Buds", false)]
+    [DataRow("", false)]
+    public void LooksLikeQcyNameMatchesOnlyQcyModels(string name, bool expected)
+    {
+        Assert.AreEqual(expected, QcyUuids.LooksLikeQcyName(name));
+    }
+
+    [TestMethod]
     public void PromptVolumeUsesRawDeviceScale()
     {
         CollectionAssert.AreEqual(

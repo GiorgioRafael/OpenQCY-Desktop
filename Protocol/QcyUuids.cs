@@ -20,6 +20,13 @@ public static class QcyUuids
         vendorId is N70BlackVendorId or N70AlternateVendorId
             or N60VendorId or N60AlternateVendorId;
 
+    public static bool LooksLikeQcyName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        (name.Contains("N70", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("N60", StringComparison.OrdinalIgnoreCase)) &&
+        (name.Contains("QCY", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("MeloBuds", StringComparison.OrdinalIgnoreCase));
+
     public static string DisplayName(ushort vendorId) => vendorId switch
     {
         N60VendorId or N60AlternateVendorId => "QCY MeloBuds N60",

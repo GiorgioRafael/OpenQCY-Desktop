@@ -286,7 +286,8 @@ public partial class MainPageViewModel : ObservableObject
                 ConnectionStatus = "Looking for the control channel advertisement";
                 var advertisedDevices = await _bluetoothTransport.ScanForQcyDevicesAsync(TimeSpan.FromSeconds(12));
                 var advertisedSupported = advertisedDevices
-                    .Where(device => QcyUuids.IsSupported(device.VendorId))
+                    .Where(device => QcyUuids.IsSupported(device.VendorId) ||
+                        QcyUuids.LooksLikeQcyName(device.Name))
                     .ToArray();
                 target = await ConnectFirstAvailableAsync(advertisedSupported);
                 if (target is null)
