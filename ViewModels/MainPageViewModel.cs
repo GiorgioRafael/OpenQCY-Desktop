@@ -284,7 +284,7 @@ public partial class MainPageViewModel : ObservableObject
             {
                 DiscoveryStatus = "The earbuds were not cached; scanning for BLE advertisements…";
                 ConnectionStatus = "Looking for the control channel advertisement";
-                var advertisedDevices = await _bluetoothTransport.ScanForQcyDevicesAsync(TimeSpan.FromSeconds(8));
+                var advertisedDevices = await _bluetoothTransport.ScanForQcyDevicesAsync(TimeSpan.FromSeconds(12));
                 var advertisedSupported = advertisedDevices
                     .Where(device => QcyUuids.IsSupported(device.VendorId))
                     .ToArray();
@@ -310,22 +310,35 @@ public partial class MainPageViewModel : ObservableObject
 
             ApplyDeviceState(_deviceClient!.State);
 
+            var profileConfirmed = true;
             if (desiredProfile.AutoApplyEnabled)
             {
                 SaveStatus = "Reapplying the saved profile to the earbuds…";
-                await ApplyProfileToDeviceAsync(desiredProfile);
+                try
+                {
+                    await ApplyProfileToDeviceAsync(desiredProfile);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // A setting the device rejects must not tear down a working control channel.
+                    profileConfirmed = false;
+                    SaveStatus = $"Connected, but a saved setting was not confirmed: {FriendlyError(exception)}";
+                }
             }
 
             ApplyDeviceState(_deviceClient.State);
             DiscoveryStatus = "QCY control channel connected and validated";
             BatteryStatus = "Updates automatically while the control channel is connected";
             Save();
-            SaveStatus = desiredProfile.AutoApplyEnabled
-                ? "Profile confirmed by the earbuds"
-                : "Current earbud state loaded";
+            SaveStatus = !desiredProfile.AutoApplyEnabled
+                ? "Current earbud state loaded"
+                : profileConfirmed
+                    ? "Profile confirmed by the earbuds"
+                    : SaveStatus;
         }
         catch (Exception exception)
         {
+            LogDiscoveryFailure(exception);
             await DisconnectCoreAsync(updateStatus: false);
             ConnectionStatus = "Control disconnected";
             DiscoveryStatus = FriendlyError(exception);
@@ -1247,4 +1260,22 @@ public partial class MainPageViewModel : ObservableObject
         OperationCanceledException => "Bluetooth operation canceled.",
         _ => exception.Message,
     };
+
+    // Debugging aid: a hardware failure we cannot reproduce locally leaves a trace on
+    // this machine. Never let logging break discovery.
+    private static void LogDiscoveryFailure(Exception exception)
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "OpenQCY Desktop");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, "discovery.log");
+            File.AppendAllText(path, $"{DateTimeOffset.Now:O} {exception}{Environment.NewLine}");
+        }
+        catch
+        {
+        }
+    }
 }
