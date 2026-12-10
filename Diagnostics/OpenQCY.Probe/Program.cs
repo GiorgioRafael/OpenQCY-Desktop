@@ -2,14 +2,24 @@ using System.Text;
 using OpenQCY_Desktop.Bluetooth;
 using OpenQCY_Desktop.Device;
 using OpenQCY_Desktop.Protocol;
+using Windows.Devices.Bluetooth.Advertisement;
+using Windows.Storage.Streams;
 
 Console.OutputEncoding = Encoding.UTF8;
 var willDisableWearDetection = args.Contains("--disable-wear-detection", StringComparer.OrdinalIgnoreCase);
 var windowsBatteryOnly = args.Contains("--windows-battery", StringComparer.OrdinalIgnoreCase);
+var rawScan = args.Contains("--raw", StringComparer.OrdinalIgnoreCase);
 Console.WriteLine(willDisableWearDetection
     ? "OpenQCY Probe · diagnostics and requested wear-detection change"
     : "OpenQCY Probe · read-only local diagnostics");
 Console.WriteLine("Open the case and keep both earbuds near the computer.");
+
+if (rawScan)
+{
+    Console.WriteLine("Scanning raw BLE advertisements for 15 seconds…");
+    await RawScanAsync(TimeSpan.FromSeconds(15));
+    return 0;
+}
 
 var transport = new WindowsBluetoothTransport();
 if (windowsBatteryOnly)
@@ -83,3 +93,62 @@ static string BooleanText(bool? value) => value switch
     false => "disabled",
     null => "not reported",
 };
+
+static async Task RawScanAsync(TimeSpan duration)
+{
+    var watcher = new BluetoothLEAdvertisementWatcher
+    {
+        ScanningMode = BluetoothLEScanningMode.Active,
+        AllowExtendedAdvertisements = true,
+    };
+
+    void OnReceived(BluetoothLEAdvertisementWatcher _, BluetoothLEAdvertisementReceivedEventArgs eventArgs)
+    {
+        var name = eventArgs.Advertisement.LocalName;
+        var sawQcyData = false;
+        foreach (var manufacturerData in eventArgs.Advertisement.ManufacturerData)
+        {
+            if (manufacturerData.CompanyId != QcyUuids.CompanyId)
+            {
+                continue;
+            }
+
+            sawQcyData = true;
+            var bytes = ReadBuffer(manufacturerData.Data);
+            Console.WriteLine(
+                $"{QcyAdvertisement.FormatAddress(eventArgs.BluetoothAddress)} · name='{name}' · " +
+                $"company 0x{manufacturerData.CompanyId:X4} · len {bytes.Length} · {Convert.ToHexString(bytes)} · " +
+                $"RSSI {eventArgs.RawSignalStrengthInDBm}");
+        }
+
+        if (!sawQcyData &&
+            (name.Contains("N60", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("QCY", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("MeloBuds", StringComparison.OrdinalIgnoreCase)))
+        {
+            Console.WriteLine(
+                $"{QcyAdvertisement.FormatAddress(eventArgs.BluetoothAddress)} · name='{name}' · " +
+                $"no 0x521C manufacturer data · RSSI {eventArgs.RawSignalStrengthInDBm}");
+        }
+    }
+
+    watcher.Received += OnReceived;
+    try
+    {
+        watcher.Start();
+        await Task.Delay(duration);
+    }
+    finally
+    {
+        watcher.Stop();
+        watcher.Received -= OnReceived;
+    }
+}
+
+static byte[] ReadBuffer(IBuffer buffer)
+{
+    using var reader = DataReader.FromBuffer(buffer);
+    var value = new byte[reader.UnconsumedBufferLength];
+    reader.ReadBytes(value);
+    return value;
+}
