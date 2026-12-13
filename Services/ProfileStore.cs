@@ -67,6 +67,14 @@ public sealed class ProfileStore
             profile.DisconnectTimeout = TranslateDisconnectTimeout(profile.DisconnectTimeout);
         }
 
+        if (profile.ProfileVersion < 5)
+        {
+            profile.ProfileVersion = 5;
+            // Auto-apply rewrote settings on every reconnect and a link-restarting setting
+            // (LDAC/multipoint) could loop the device. Opt in again explicitly instead.
+            profile.AutoApplyEnabled = false;
+        }
+
         profile.EqBands = profile.EqBands
             .Select(value => Math.Clamp(value, -8, 8))
             .ToArray();

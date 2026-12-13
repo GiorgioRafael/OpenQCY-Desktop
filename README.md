@@ -15,7 +15,7 @@ Download and run `OpenQCY-Desktop-Setup.exe`. The installer is self-contained, i
 > [!NOTE]
 > Community builds are currently unsigned. Windows may show an "Unknown publisher" or Microsoft Defender SmartScreen warning. Verify the download with the release's `SHA256SUMS.txt` file.
 
-OpenQCY Desktop is an open-source Windows controller for QCY earbuds. The first supported target is the **QCY MeloBuds N70 (HT18)**.
+OpenQCY Desktop is an open-source Windows controller for QCY earbuds. Supported targets are the **QCY MeloBuds N70 (HT18)** and the **QCY MeloBuds N60** (advertised vendor IDs `23872`/`23877` and `23874`/`23879`).
 
 > [!IMPORTANT]
 > This is an independent community project. It is not affiliated with, endorsed by, or supported by QCY or Dongguan Hele Electronics Co., Ltd. QCY and MeloBuds are trademarks of their respective owners.
@@ -53,6 +53,8 @@ Implemented daily controls:
 The N70 firmware tested here exposes touch mappings directly and supports the parametric EQ command, but does not expose the legacy `0000000B` preset characteristic. OpenQCY therefore enables custom ten-band curves and only enables direct preset switching when that characteristic is actually available. Not every write path has yet been exercised on every N70 firmware variant; unsupported capabilities stay disabled instead of sending guessed commands.
 
 Firmware flashing, account features, telemetry, ads, and store pages are explicitly out of scope.
+
+The N60 uses the same standard QCY service (`A001`), packet framing, ANC layout, and ten-band EQ frequencies as the N70 according to the public [Quicky product catalog](https://github.com/hui1601/Quicky). It is wired into the same implementation but has not been hardware-validated in this repository; unsupported capabilities stay disabled.
 
 ## Technology
 

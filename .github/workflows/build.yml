@@ -38,6 +38,9 @@ jobs:
       - name: Publish portable build
         run: dotnet publish OpenQCY.Desktop.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true --no-restore -o artifacts/publish
 
+      - name: Publish diagnostic probe
+        run: dotnet publish Diagnostics/OpenQCY.Probe/OpenQCY.Probe.csproj -c Release -r win-x64 --self-contained true -o artifacts/probe
+
       - name: Install pinned Inno Setup
         shell: pwsh
         run: ./scripts/install-inno.ps1
@@ -57,3 +60,9 @@ jobs:
         with:
           name: OpenQCY-Desktop-Setup
           path: artifacts/installer/OpenQCY-Desktop-Setup.exe
+
+      - name: Upload diagnostic probe
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenQCY-Probe-win-x64
+          path: artifacts/probe

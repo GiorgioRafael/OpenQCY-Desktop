@@ -13,7 +13,24 @@ public static class QcyUuids
     public const ushort CompanyId = 0x521C;
     public const ushort N70BlackVendorId = 23872;
     public const ushort N70AlternateVendorId = 23877;
+    public const ushort N60VendorId = 23874;
+    public const ushort N60AlternateVendorId = 23879;
 
-    public static bool IsN70(ushort vendorId) =>
-        vendorId is N70BlackVendorId or N70AlternateVendorId;
+    public static bool IsSupported(ushort vendorId) =>
+        vendorId is N70BlackVendorId or N70AlternateVendorId
+            or N60VendorId or N60AlternateVendorId;
+
+    public static bool LooksLikeQcyName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        (name.Contains("N70", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("N60", StringComparison.OrdinalIgnoreCase)) &&
+        (name.Contains("QCY", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("MeloBuds", StringComparison.OrdinalIgnoreCase));
+
+    public static string DisplayName(ushort vendorId) => vendorId switch
+    {
+        N60VendorId or N60AlternateVendorId => "QCY MeloBuds N60",
+        N70BlackVendorId or N70AlternateVendorId => "QCY MeloBuds N70",
+        _ => "QCY earbuds",
+    };
 }
